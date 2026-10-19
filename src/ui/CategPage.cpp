@@ -17,7 +17,7 @@
 #include <kitemviews/kitemlistcontainer.h>
 #include <kitemviews/kitemlistcontroller.h>
 #include <kitemviews/kitemlistselectionmanager.h>
-#include <kitemviews/extras/enhanceditemlistview.h>
+#include <kitemviews/extras/easyitemlistwidget.h>
 #include <kitemviews/extras/kitemmodeladapter.h>
 
 #include "KCMPage.h"
@@ -158,21 +158,14 @@ CategPage::CategPage(Aero::Browser *br, QString pathParent, bool expandCategs, Q
             it->setGroupedSorting(expandCategs);
         };
 
-        auto *view = new EnhancedItemListView() + also {
-            it->setSupportsItemExpanding(false);
-        };
-        auto *controller = new KItemListController(adapter, view) + also {
-            it->setSelectionBehavior(KItemListController::MultiSelection);
-            // it->setSingleClickActivationEnforced(true);
-        };
-
-        view->setItemLayout(KStandardItemListView::IconsLayout);
-        view->setVisibleRoles({"text", "iconName"});
-
-        auto *container = new KItemListContainer(controller) + also {
+        auto *container = EasyItemListWidget::create(adapter) + also {
+            it->view()->setSupportsItemExpanding(false);
+            it->view()->setItemLayout(KStandardItemListView::IconsLayout);
+            it->view()->setVisibleRoles({"text", "iconName"});
+            it->controller()->setSelectionBehavior(KItemListController::SingleSelection);
+            // it->controller()->setSingleClickActivationEnforced(true);
             it->setFrameShape(QFrame::NoFrame);
         };
-        view->setAccessibleParentsObject(container);
 
         //
 
@@ -183,7 +176,7 @@ CategPage::CategPage(Aero::Browser *br, QString pathParent, bool expandCategs, Q
 
         addContextMenu(container->viewport());
 
-        connect(controller, &KItemListController::itemActivated, [=](int index) {
+        connect(container->controller(), &KItemListController::itemActivated, [=](int index) {
             adapter->data(index)["targetAction"].value<QAction *>()->trigger();
         });
 
