@@ -128,17 +128,35 @@ QAction *CategPage::registerRoot(Aero::Browser *br, QList<KPluginMetaData> allKc
     };
 }
 
+class KItemModelAdapterStaticGroups: public KItemModelAdapter {
+public:
+    using KItemModelAdapter::KItemModelAdapter;
+
+    QList<QPair<int, QVariant>> groups() const override {
+        return m_groups;
+    }
+
+    void addGroup(int start, QString name) {
+        m_groups.append({start, name});
+    }
+
+private:
+    QList<QPair<int, QVariant>> m_groups;
+};
+
 CategPage::CategPage(Aero::Browser *br, QString pathParent, bool expandCategs, QWidget *parent)
     : PageBase(br, parent)
 {
     if (SettingsCfg::self()->iconView()) {
         QListWidget *lw = new QListWidget(this);
 
-        auto *adapter = new KItemModelAdapter(lw->model(), {
+        auto *adapter = new KItemModelAdapterStaticGroups(lw->model(), {
             {"text", 0, Qt::DisplayRole},
-            // {"iconPixmap", 0, AppModel::IconPixmap},
-            // {"object", 0, AppModel::ItemPtr}
-        }, this);
+            {"iconPixmap", 0, Qt::DecorationRole},
+            {"targetAction", 0, Qt::UserRole}
+        }, this) + also {
+            it->setGroupedSorting(expandCategs);
+        };
 
         auto *view = new EnhancedItemListView() + also {
             it->setSupportsItemExpanding(false);
@@ -163,72 +181,82 @@ CategPage::CategPage(Aero::Browser *br, QString pathParent, bool expandCategs, Q
             it->addWidget(container);
         });
 
-        {
-            // Item size
-            int icoSize = style()->pixelMetric(QStyle::PM_LargeIconSize);
-            lw->setGridSize(QSize(icoSize * 2, icoSize * 1.8 + 16));
+        addContextMenu(container->viewport());
 
-            // Padding
-            // style()->pixelMetric(QStyle::PM_FocusFrameHMargin) + also {
-            //     lw->viewport()->setContentsMargins(it, it, it, it);
-            // };
-            lw->setSpacing(12);
-        }
-
-        connect(lw, &QListWidget::itemActivated, [=](QListWidgetItem *item) {
-            item->data(Qt::UserRole).value<QAction *>()->trigger();
+        connect(controller, &KItemListController::itemActivated, [=](int index) {
+            adapter->data(index)["targetAction"].value<QAction *>()->trigger();
         });
 
         // Populate
 
-        for (QAction *act: br->children(pathParent)) {
-            lw->addItem(new QListWidgetItem + also {
-                it->setText(act->text());
-                it->setIcon(act->icon());
-                it->setToolTip(act->toolTip() == act->text().replace("&", "") ? QString() : act->toolTip());
-                it->setData(Qt::UserRole, QVariant::fromValue(act));
-            });
+        if (!expandCategs)
+            for (QAction *act: br->children(pathParent)) {
+                lw->addItem(new QListWidgetItem + also {
+                    it->setText(act->text());
+                    it->setData(Qt::DecorationRole, act->icon().pixmap(QSize(256, 256)));
+                    it->setToolTip(act->toolTip() == act->text().replace("&", "") ? QString() : act->toolTip());
+                    it->setData(Qt::UserRole, QVariant::fromValue(act));
+                });
+            }
+        else {
+            int len = 0;
+
+            for (QAction *categAct: br->children(pathParent)) {
+                adapter->addGroup(len, categAct->text());
+
+                for (QAction *act: br->children(categAct)) {
+                    lw->addItem(new QListWidgetItem + also {
+                        it->setText(act->text());
+                        it->setData(Qt::DecorationRole, act->icon().pixmap(QSize(256, 256)));
+                        it->setToolTip(act->toolTip() == act->text().replace("&", "") ? QString() : act->toolTip());
+                        it->setData(Qt::UserRole, QVariant::fromValue(act));
+                    });
+                    len++;
+                }
+            }
         }
     }
-    else if (!expandCategs) {
-        Aero::ActionPgph *pgph;
+    else {
+        if (!expandCategs) {
+            Aero::ActionPgph *pgph;
 
-        setLayout(new QVBoxLayout + also {
-            it->setContentsMargins(0,0,0,0);
-            it->addWidget(new Aero::Page() + also {
-                it->layout()->addWidget(pgph = new Aero::ActionPgph("", QIcon(), true) + also {
-                    it->setTitleAction(br->actionForPath(pathParent));
-                    it->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Preferred);
+            setLayout(new QVBoxLayout + also {
+                it->setContentsMargins(0,0,0,0);
+                it->addWidget(new Aero::Page() + also {
+                    it->layout()->addWidget(pgph = new Aero::ActionPgph("", QIcon(), true) + also {
+                        it->setTitleAction(br->actionForPath(pathParent));
+                        it->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Preferred);
+                    });
                 });
             });
-        });
 
-        for (QAction *child: br->children(pathParent))
-            pgph->addAction(child);
-    }
-    else {
-        QAction *categAct = br->actionForPath(pathParent);
+            for (QAction *child: br->children(pathParent))
+                pgph->addAction(child);
+        }
+        else {
+            QAction *categAct = br->actionForPath(pathParent);
 
-        setLayout(new QVBoxLayout + also {
-            it->setContentsMargins(0,0,0,0);
-            it->addWidget(new Aero::Page(categAct->text()) + also {
-                it->layout()->addLayout(m_flow = new FlowLayout(nullptr, 12, 12, 12));
-            });
-        });
-
-        for (QAction *categAct: br->children(pathParent)) {
-            auto *pgph = new Aero::ActionPgph() + also {
-                it->setTitleAction(categAct);
-                it->setFixedWidth(300);
-            };
-
-            m_flow->addItem(new QVBoxLayout + also {
-                it->addWidget(pgph);
-                it->addStretch(1);
+            setLayout(new QVBoxLayout + also {
+                it->setContentsMargins(0,0,0,0);
+                it->addWidget(new Aero::Page(categAct->text()) + also {
+                    it->layout()->addLayout(m_flow = new FlowLayout(nullptr, 12, 12, 12));
+                });
             });
 
-            for (QAction *childAct: br->children(categAct))
-                pgph->addAction(childAct);
+            for (QAction *categAct: br->children(pathParent)) {
+                auto *pgph = new Aero::ActionPgph() + also {
+                    it->setTitleAction(categAct);
+                    it->setFixedWidth(300);
+                };
+
+                m_flow->addItem(new QVBoxLayout + also {
+                    it->addWidget(pgph);
+                    it->addStretch(1);
+                });
+
+                for (QAction *childAct: br->children(categAct))
+                    pgph->addAction(childAct);
+            }
         }
     }
 
