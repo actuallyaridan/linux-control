@@ -17,6 +17,7 @@ find_package(KF6Config REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(AeroQt REQUIRED)
+find_package(KItemViews REQUIRED)
 find_package(Cups REQUIRED)
 
 add_compile_options(-g)
@@ -79,10 +80,13 @@ target_link_libraries(controlpanel PRIVATE
     KF6::CoreAddons
     KF6::Service
     KF6::ConfigCore
+
     ZLIB::ZLIB
     OpenSSL::Crypto
-    AeroQt
     Cups::Cups
+
+    AeroQt
+    KItemViews::kitemviews
 )
 
 set_target_properties(controlpanel PROPERTIES

@@ -14,6 +14,12 @@
 #include <AeroQt/actionpgph.h>
 #include <AeroQt/util/scopefn.h>
 
+#include <kitemviews/kitemlistcontainer.h>
+#include <kitemviews/kitemlistcontroller.h>
+#include <kitemviews/kitemlistselectionmanager.h>
+#include <kitemviews/extras/enhanceditemlistview.h>
+#include <kitemviews/extras/kitemmodeladapter.h>
+
 #include "KCMPage.h"
 
 #include "settingscfg.h"
@@ -126,17 +132,35 @@ CategPage::CategPage(Aero::Browser *br, QString pathParent, bool expandCategs, Q
     : PageBase(br, parent)
 {
     if (SettingsCfg::self()->iconView()) {
-        QListWidget *lw;
+        QListWidget *lw = new QListWidget(this);
+
+        auto *adapter = new KItemModelAdapter(lw->model(), {
+            {"text", 0, Qt::DisplayRole},
+            // {"iconPixmap", 0, AppModel::IconPixmap},
+            // {"object", 0, AppModel::ItemPtr}
+        }, this);
+
+        auto *view = new EnhancedItemListView() + also {
+            it->setSupportsItemExpanding(false);
+        };
+        auto *controller = new KItemListController(adapter, view) + also {
+            it->setSelectionBehavior(KItemListController::MultiSelection);
+            // it->setSingleClickActivationEnforced(true);
+        };
+
+        view->setItemLayout(KStandardItemListView::IconsLayout);
+        view->setVisibleRoles({"text", "iconName"});
+
+        auto *container = new KItemListContainer(controller) + also {
+            it->setFrameShape(QFrame::NoFrame);
+        };
+        view->setAccessibleParentsObject(container);
+
+        //
 
         setLayout(new QVBoxLayout + also {
             it->setContentsMargins(0,0,0,0);
-            it->addWidget(lw = new QListWidget + also {
-                it->setViewMode(QListView::IconMode);
-                it->setFrameShape(QFrame::NoFrame);
-                it->setWordWrap(true);
-                it->setWrapping(true);  // item wrap
-                it->setResizeMode(QListView::Adjust);
-            });
+            it->addWidget(container);
         });
 
         {

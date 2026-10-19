@@ -1,3 +1,9 @@
+now also requires this library to build:
+
+https://gitgud.io/atmk/kitemviews
+
+---
+
 <div align="center">
 
   # linux-control
