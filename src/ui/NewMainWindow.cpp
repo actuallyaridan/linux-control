@@ -14,6 +14,9 @@
 #include <AeroQt/util/scopefn.h>
 #include <AeroQt/util/deepbind.h>
 
+#include <kitemviews/extras/easyitemlistwidget.h>
+#include <kitemviews/extras/kitemmodeladapter.h>
+
 #include "NewMainWindow.h"
 #include "CategPage.h"
 #include "KCMPage.h"
@@ -90,6 +93,61 @@ NewMainWindow::NewMainWindow(QWidget *parent)
 
     makePages();
     makeActions();
+
+    // Search page
+
+    bind_prop(ui->search, "text", ui->searchStack, "currentIndex", &QLineEdit::textChanged, true, [](QVariant v_text) {
+        return v_text.toString().length() > 0 ? 1 : 0;
+    });
+
+    auto *allPages = new QStandardItemModel(this);
+
+    for (auto path: m_br->allPaths()) {
+        auto *act = m_br->actionForPath(path);
+        allPages->appendRow(new QStandardItem + also {
+            it->setText(act->text());
+            it->setData(act->icon().pixmap(QSize(256, 256)), Qt::DecorationRole);
+            it->setToolTip(act->toolTip() == act->text().replace("&", "") ? QString() : act->toolTip());
+            it->setData(QVariant::fromValue(act), Qt::UserRole);
+        });
+    }
+
+    auto *filterKeyword = new QSortFilterProxyModel(this) + also {
+        it->setSourceModel(allPages);
+        it->setFilterRole(Qt::ToolTipRole);
+        it->setFilterCaseSensitivity(Qt::CaseInsensitive);
+
+        bind_prop(ui->search, "text", it, "filterRegularExpression", &QLineEdit::textChanged, true, [](QVariant v_text) -> QVariant {
+            return QRegularExpression(
+                v_text.toString().isEmpty() ? ".*" : QRegularExpression::escape(v_text.toString()),
+                QRegularExpression::CaseInsensitiveOption
+            );
+        });
+    };
+
+    auto *adapter = new KItemModelAdapter(filterKeyword, {
+       {"text", 0, Qt::DisplayRole},
+       {"iconPixmap", 0, Qt::DecorationRole},
+       {"toolTip", 0, Qt::ToolTipRole},
+       {"targetAction", 0, Qt::UserRole}
+    }, this);
+
+    auto *searchView = new EasyItemListWidget(adapter, this) + also {
+        it->setCanScrollZoom(false);
+        it->setZoomState(32, KStandardItemListView::CompactLayout);
+
+        it->view()->setVisibleRoles({"text", "toolTip"});
+        it->controller()->setSelectionBehavior(KItemListController::SingleSelection);
+        it->setFrameShape(QFrame::NoFrame);
+    };
+    ui->searchStack->addWidget(searchView);
+
+    connect(searchView->controller(), &KItemListController::itemActivated, [=](int index) {
+        adapter->data(index)["targetAction"].value<QAction *>()->trigger();
+    });
+    connect(m_br, &Aero::Browser::pageChanged, [=]() {
+        ui->search->clear();
+    });
 
     // Settings
 

@@ -153,15 +153,16 @@ CategPage::CategPage(Aero::Browser *br, QString pathParent, bool expandCategs, Q
         auto *adapter = new KItemModelAdapterStaticGroups(lw->model(), {
             {"text", 0, Qt::DisplayRole},
             {"iconPixmap", 0, Qt::DecorationRole},
+            {"toolTip", 0, Qt::ToolTipRole},
             {"targetAction", 0, Qt::UserRole}
         }, this) + also {
             it->setGroupedSorting(expandCategs);
         };
 
-        auto *container = EasyItemListWidget::create(adapter) + also {
+        auto *container = new EasyItemListWidget(adapter, this) + also {
             it->view()->setSupportsItemExpanding(false);
             it->view()->setItemLayout(KStandardItemListView::IconsLayout);
-            it->view()->setVisibleRoles({"text", "iconName"});
+            // it->view()->setVisibleRoles({"text", "toolTip"});
             it->controller()->setSelectionBehavior(KItemListController::SingleSelection);
             // it->controller()->setSingleClickActivationEnforced(true);
             it->setFrameShape(QFrame::NoFrame);

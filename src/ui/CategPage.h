@@ -7,6 +7,7 @@
 #include <KPluginMetaData>
 
 #include <AeroQt/actionpgph.h>
+#include <AeroQt/util/props.h>
 #include <AeroQt/util/flowlayout.h>
 
 class CategPage : public PageBase

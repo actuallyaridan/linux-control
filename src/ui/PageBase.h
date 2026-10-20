@@ -17,6 +17,8 @@ protected:
     Aero::Browser *m_browser;
 
 public:
+
+
     explicit PageBase(Aero::Browser *browser, QWidget *parent = nullptr);
 
     void navigateTo(QString path);  // This lets you control the page browser from within a displayed page
@@ -27,8 +29,8 @@ public:
     /** All subclasses must have these, they're used by NewMainWindow.cpp to figure out where to place the page.
      *  inline static QString path = "...";
      *  inline static void initAction(QAction *ac)
-	{
-	}  // Init text, tooltips, etc in the action that opens this page
+    {
+    }  // Init text, tooltips, etc in the action that opens this page
      */
 };
 
