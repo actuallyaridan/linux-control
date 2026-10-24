@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 #include <QList>
 #include <QHash>
 
@@ -17,14 +18,22 @@ class QLabel;
 // The installed font families come from `fc-list`; each row previews the family
 // in its own typeface. Double-clicking a family opens a representative face in
 // KDE's font viewer (`kfontview`), and "Font settings" opens the UI-fonts KCM.
-class FontsPage : public QWidget {
+class FontsPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit FontsPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/appearance/font/kcm_fontinst";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Font management");
+        ac->setToolTip("Install, manage, and preview fonts");
+        ac->setIcon(QIcon::fromTheme("preferences-desktop-font-installer"));
+    }
 
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    explicit FontsPage(Aero::Browser *browser,  QWidget *parent = nullptr);
+
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 protected:
     // Row clicks select a family; a double-click opens it in the font viewer.

@@ -4,6 +4,10 @@
 #include <QVector>
 #include <QString>
 
+#include <AeroQt/infostrip.h>
+
+#include "PageId.h"
+#include "PageBase.h"
 #include "DeviceItem.h"
 #include "DeviceData.h"      // DeviceCategory
 #include "PrinterScanner.h"  // Printer
@@ -20,10 +24,18 @@ class QLabel;
 // All data is real: hardware comes from the sysfs device scanner ported from
 // linux-devmgmt, and print queues come from CUPS. The scan runs on a worker
 // thread so navigating to the page never blocks the UI.
-class DevicesAndPrintersPage : public QWidget {
+class DevicesAndPrintersPage : public PageBase {
     Q_OBJECT
 public:
-    explicit DevicesAndPrintersPage(QWidget *parent = nullptr);
+    inline static QString path = "/hardware/DevicesAndPrintersPage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Printers & Faxes");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("preferences-devices-printer"));
+    }
+
+    explicit DevicesAndPrintersPage(Aero::Browser *browser, QWidget *parent = nullptr);
 
 private:
     struct ScanResult {
@@ -48,7 +60,7 @@ private:
     QLabel      *m_statusLabel    = nullptr;
 
     // Bottom details pane.
-    QLabel *m_detailIcon  = nullptr;
+    Aero::InfoStrip *m_details;
     QLabel *m_detailName  = nullptr;
     QLabel *m_detailLine1 = nullptr;
     QLabel *m_detailLine2 = nullptr;

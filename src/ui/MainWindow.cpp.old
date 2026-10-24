@@ -9,6 +9,7 @@
 #include <QLineEdit>
 #include <QToolButton>
 #include <QPushButton>
+#include <QActionGroup>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QGridLayout>
@@ -19,6 +20,7 @@
 #include <QStatusBar>
 #include <QMenuBar>
 #include <QMenu>
+#include <QSplitter>
 #include <QAction>
 #include <QSizeGrip>
 #include <QLayoutItem>
@@ -33,11 +35,12 @@
 #include <QMessageBox>
 #include <AeroQt/navbuttons.h>
 #include <AeroQt/insetwindow.h>
+#include <AeroQt/sidebar.h>
 #include "Categories.h"
 #include "Branding.h"
 #include "PageId.h"
 #include "PageRegistry.h"
-#include "Commands.h"
+
 #include "pages/LinuxUpdatePage.h"
 #include "pages/SystemPage.h"
 #include "pages/InstalledUpdatesPage.h"
@@ -88,6 +91,13 @@ MainWindow::MainWindow(QWidget *parent)
     mainLayout->addWidget(m_scroll, 1);
 
     navigateHome();
+
+    m_goHome = new QAction("Control Panel Home", this);
+    connect(
+        m_goHome, &QAction::triggered,
+        this, &MainWindow::navigateHome,
+        Qt::QueuedConnection
+    );
 
     setCentralWidget(central);
     statusBar()->hide();
@@ -293,18 +303,6 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         }
     }
 
-    // "Check for updates" sidebar link on the Linux Update page.
-    if (watched == m_checkUpdatesLabel &&
-        event->type() == QEvent::MouseButtonRelease &&
-        m_updatePage)
-    {
-        auto *me = static_cast<QMouseEvent *>(event);
-        if (me->button() == Qt::LeftButton)
-            QMetaObject::invokeMethod(m_updatePage,
-                &LinuxUpdatePage::checkForUpdates, Qt::QueuedConnection);
-        return true;
-    }
-
     if (event->type() == QEvent::MouseButtonRelease) {
         auto *me = static_cast<QMouseEvent *>(event);
         if (me->button() == Qt::LeftButton) {
@@ -347,17 +345,9 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
                     if (path.isEmpty()) navigateHome();
                     else                navigateTo(path);
                 };
-                if (m_sidebarTextEffect) {
-                    auto *anim = new QPropertyAnimation(m_sidebarTextEffect, "opacity");
-                    anim->setStartValue(1.0);
-                    anim->setEndValue(0.0);
-                    anim->setDuration(300);
-                    anim->setEasingCurve(QEasingCurve::InCubic);
-                    QObject::connect(anim, &QPropertyAnimation::finished, this, go);
-                    anim->start(QAbstractAnimation::DeleteWhenStopped);
-                } else {
-                    QMetaObject::invokeMethod(this, go, Qt::QueuedConnection);
-                }
+
+                QMetaObject::invokeMethod(this, go, Qt::QueuedConnection);
+
                 return true;
             }
             // (Intermediate crumb links are handled on press, above.)
@@ -478,7 +468,6 @@ void MainWindow::showEntry(const QString &entry)
     m_commandLinks.clear();
     m_appletLinks.clear();
     m_crumbNavLinks.clear();
-    m_sidebarTextEffect  = nullptr;
     m_updatePage         = nullptr;
     m_checkUpdatesLabel  = nullptr;
 
@@ -731,208 +720,149 @@ QWidget *MainWindow::buildHomePage()
     return content;
 }
 
-MainWindow::Sidebar MainWindow::buildSidebarShell(int initialWidth)
+Aero::Sidebar *MainWindow::buildNavSidebar(const QString &currentCategory)
 {
-    auto *clip = new QScrollArea;
-    clip->setFixedWidth(initialWidth);
-    clip->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    clip->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    clip->setFrameShape(QFrame::NoFrame);
-    clip->setWidgetResizable(true);
-    clip->setStyleSheet("QScrollArea { background: transparent; border: none; }");
+    // Width 0: buildCategoryPage animates the clip open to 168px.
+    auto *bar = new Aero::Sidebar(m_goHome, 0, this);
 
-    auto *pane = new QFrame;
-    pane->setObjectName("navPane");
-    pane->setFixedWidth(195);
-    pane->setStyleSheet(
-        "#navPane { background: #F1F4F9; border-right: 1px solid #DCE0E8; }"
-    );
-    auto *outerV = new QVBoxLayout(pane);
-    outerV->setContentsMargins(0, 0, 0, 0);
-    outerV->setSpacing(0);
-
-    // Text lives in a child widget so a fade effect touches only the text,
-    // never the pane background.
-    auto *textWrap = new QWidget;
-    textWrap->setStyleSheet("background: transparent;");
-    auto *navV = new QVBoxLayout(textWrap);
-    navV->setContentsMargins(12, 14, 8, 10);
-    navV->setSpacing(0);
-    outerV->addWidget(textWrap);
-
-    auto *controlHome = new QPushButton("Control Panel Home");
-    controlHome->setCursor(Qt::PointingHandCursor);
-    controlHome->setFlat(true);
-    controlHome->setStyleSheet(
-        // padding-left 12 matches the category links' contentsMargins(12, …) so
-        // "Control Panel Home" lines up with the rest of the sidebar options.
-        "QPushButton { border: none; background: transparent; color: #000000;"
-        " text-align: left; padding: 0 0 0 12; font-size: 9pt; }"
-        "QPushButton:hover { color: #0033AA; }"
-    );
-    QObject::connect(controlHome, &QPushButton::clicked, this,
-                     &MainWindow::navigateHome, Qt::QueuedConnection);
-    navV->addWidget(controlHome);
-    navV->addSpacing(16);
-
-    clip->setWidget(pane);
-    return { clip, textWrap, navV };
-}
-
-QScrollArea *MainWindow::buildNavSidebar(const QString &currentCategory)
-{
-    // Width 0: buildCategoryPage animates the clip open to 195px.
-    Sidebar bar = buildSidebarShell(0);
+    auto *grp = new QActionGroup(this);
+    grp->setExclusive(true);
 
     for (const QString &cat : navOrder()) {
-        if (cat == currentCategory) {
-            auto *row = new QHBoxLayout;
-            row->setContentsMargins(0, 3, 0, 3);
-            row->setSpacing(4);
-            auto *bullet = new QLabel("•");
-            bullet->setStyleSheet("color: #000000; font-size: 9pt; background: transparent;");
-            row->addWidget(bullet, 0, Qt::AlignTop);
-            auto *label = new QLabel(cat);
-            QFont bf = label->font();
-            bf.setPointSize(9);
-            bf.setBold(true);
-            label->setFont(bf);
-            label->setWordWrap(true);
-            label->setStyleSheet("color: #000000; background: transparent;");
-            row->addWidget(label, 1);
-            bar.navV->addLayout(row);
-        } else {
-            auto *link = new QLabel(cat);
-            QFont lf = link->font();
-            lf.setPointSize(9);
-            link->setFont(lf);
-            link->setWordWrap(true);
-            link->setCursor(Qt::PointingHandCursor);
-            link->setContentsMargins(12, 3, 0, 3);
-            link->setStyleSheet(
-                "QLabel { color: #000000; background: transparent; }"
-                "QLabel:hover { color: #0033AA; }"
-            );
-            link->installEventFilter(this);
-            m_navLinks.insert(link, cat);
-            bar.navV->addWidget(link);
-        }
+        auto *act = grp->addAction(cat);
+        act->setCheckable(true);
+
+        if (cat == currentCategory)
+            act->setChecked(true);
+
+        bar->addAction(act);
+
+        connect(act, &QAction::triggered, [=]() {
+            this->navigateTo(cat);
+        });
     }
-    bar.navV->addStretch(1);
 
     // Static sidebar (shown at full opacity). The effect is kept so that
     // navigating into a subpage can fade this text out first.
-    m_sidebarTextEffect = new QGraphicsOpacityEffect(bar.textWrap);
-    bar.textWrap->setGraphicsEffect(m_sidebarTextEffect);
-    m_sidebarTextEffect->setOpacity(1.0);
+    bar->setFadeOutText(true);
 
-    return bar.clip;
+    return bar;
 }
 
-// Wire a sidebar label to the destination its link declares. Home and page
-// targets share m_subpageLinks (an empty path means "Control Panel Home"),
-// commands and applets go to their own maps, and a None target is left inert.
-void MainWindow::registerLinkTarget(QLabel *label, const LinkTarget &target)
-{
-    switch (target.kind) {
-    case LinkTarget::Home:
-        m_subpageLinks.insert(label, QString());
-        break;
-    case LinkTarget::Page:
-        m_subpageLinks.insert(label, PageRegistry::pathFor(target.page));
-        break;
-    case LinkTarget::Command:
-        m_commandLinks.insert(label, target.command);
-        break;
-    case LinkTarget::Applet:
-        m_appletLinks.insert(label, target.applet);
-        break;
-    case LinkTarget::None:
-        break;
-    }
-}
+// // TODO: No longer needed afaik
+// // Wire a sidebar label to the destination its link declares. Home and page
+// // targets share m_subpageLinks (an empty path means "Control Panel Home"),
+// // commands and applets go to their own maps, and a None target is left inert.
+// void MainWindow::registerLinkTarget(QLabel *label, const LinkTarget &target)
+// {
+//     switch (target.kind) {
+//     case LinkTarget::Home:
+//         m_subpageLinks.insert(label, QString());
+//         break;
+//     case LinkTarget::Page:
+//         m_subpageLinks.insert(label, PageRegistry::pathFor(target.page));
+//         break;
+//     case LinkTarget::Command:
+//         m_commandLinks.insert(label, target.command);
+//         break;
+//     case LinkTarget::Applet:
+//         m_appletLinks.insert(label, target.applet);
+//         break;
+//     case LinkTarget::None:
+//         break;
+//     }
+// }
 
-QScrollArea *MainWindow::buildSubpageSidebar(const QList<SidebarLink> &links,
+Aero::Sidebar *MainWindow::buildSubpageSidebar(const QList<SidebarLink> &links,
                                               const QList<SidebarLink> &seeAlso)
 {
-    Sidebar bar = buildSidebarShell(195);
+    auto *bar = new Aero::Sidebar(m_goHome, 195, this);
 
-    auto addLink = [&](const SidebarLink &sl) {
-        // Show the branded wording, but match routing on the canonical text.
-        auto *l = new QLabel(Branding::brand(sl.text));
-        QFont f = l->font();
-        f.setPointSize(9);
-        l->setFont(f);
-        l->setWordWrap(true);
-        l->setCursor(Qt::PointingHandCursor);
-        l->setContentsMargins(12, 3, 0, 3);
-        l->setStyleSheet(
-            "QLabel { color: #000000; background: transparent; }"
-            "QLabel:hover { color: #0033AA; }"
-        );
-        l->installEventFilter(this);
-        if (sl.text == "Check for updates")
-            m_checkUpdatesLabel = l;
-        // The link already carries its own destination, so there is no title
-        // string to reverse-map: just wire the label to the target it declares.
-        registerLinkTarget(l, sl.target);
-        bar.navV->addWidget(l);
+    auto actionForLink = [=](const SidebarLink &sl) {
+        auto *act = new QAction(sl.text, this);
+
+        if (sl.target.kind != LinkTarget::Kind::None) {
+            connect(act, &QAction::triggered, [=]() {
+                this->executeLink(sl);
+            });
+        }
+        else
+            act->setEnabled(false);
+
+        if (sl.text == "Turn Linux features on or off") // Just as a demo; this should actually be stored in the SidebarLink somehow
+            act->setProperty("elevatedPriv", true);
+        if (sl.text == "View installed updates")
+            act->setIcon(QIcon::fromTheme("weather-clouds"));   // Gotta enable this in the sidebar constructor
+
+        return act;
     };
 
     for (const SidebarLink &sl : links)
-        addLink(sl);
+        bar->addAction(actionForLink(sl));
 
-    bar.navV->addStretch(1);
-
-    if (!seeAlso.isEmpty()) {
-        auto *sep = new QFrame;
-        sep->setFrameShape(QFrame::HLine);
-        sep->setStyleSheet("color: #B8C4D8;");
-        bar.navV->addWidget(sep);
-        bar.navV->addSpacing(4);
-
-        auto *seeAlsoLabel = new QLabel("See also");
-        QFont f = seeAlsoLabel->font();
-        f.setPointSize(8);
-        seeAlsoLabel->setFont(f);
-        seeAlsoLabel->setContentsMargins(12, 0, 0, 0);
-        seeAlsoLabel->setStyleSheet("color: #666666; background: transparent;");
-        bar.navV->addWidget(seeAlsoLabel);
-
-        for (const SidebarLink &sl : seeAlso)
-            addLink(sl);
-    }
+    for (const SidebarLink &sl : seeAlso)
+        bar->addSeeAlso(actionForLink(sl));
 
     // Subpage sidebars are full width from the start and fade their text in.
-    auto *fadeEffect = new QGraphicsOpacityEffect(bar.textWrap);
-    bar.textWrap->setGraphicsEffect(fadeEffect);
-    fadeEffect->setOpacity(0.0);
-    auto *fadeAnim = new QPropertyAnimation(fadeEffect, "opacity", bar.clip);
-    fadeAnim->setStartValue(0.0);
-    fadeAnim->setEndValue(1.0);
-    fadeAnim->setDuration(2000);
-    fadeAnim->setEasingCurve(QEasingCurve::OutCubic);
-    QTimer::singleShot(0, bar.clip, [fadeAnim]() { fadeAnim->start(); });
+    bar->setFadeInText(true);
 
-    return bar.clip;
+    return bar;
+}
+
+void MainWindow::executeLink(SidebarLink link)
+{
+    switch (link.target.kind) {
+        case (LinkTarget::Kind::Home): {
+            navigateHome();
+            break;
+        }
+        case (LinkTarget::Kind::Page): {
+            navigateTo(PageRegistry::pathFor(link.target.page));
+            break;
+        }
+        case (LinkTarget::Kind::Command): {
+            auto args = link.target.command;
+            if (!QProcess::startDetached(args.first(), args.mid(1)))
+                QMessageBox::critical(this, "Error", QString("Error running the following command:\n\n") + args.join(" "));
+            break;
+        }
+        case (LinkTarget::Kind::Applet): {
+            if (!launchApplet(link.target.applet))
+                QMessageBox::critical(this, "Error", "Not implemented");
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+bool MainWindow::launchApplet(QString id)
+{
+    if (id == "check-for-updates") {
+        if (m_updatePage)
+            QMetaObject::invokeMethod(m_updatePage, &LinuxUpdatePage::checkForUpdates, Qt::QueuedConnection);
+    }
+    else
+        return false;
+
+    return true;
 }
 
 QWidget *MainWindow::buildCategoryPage(const QString &currentCategory)
 {
-    auto *page = new QWidget;
+    auto *page = new QSplitter(Qt::Horizontal);
+    page->setHandleWidth(1);
     page->setObjectName("categoryPage");
-    page->setStyleSheet("#categoryPage { background: #FFFFFF; }");
-    auto *root = new QHBoxLayout(page);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(0);
+    page->setStyleSheet("#categoryPage { background: #DCE0E8; }");
 
     auto *sidebarClip = buildNavSidebar(currentCategory);
-    root->addWidget(sidebarClip);
+    page->addWidget(sidebarClip);
 
     // ---- Right content pane ----------------------------------------------
     auto *contentWrap = new QWidget;
     contentWrap->setObjectName("categoryContent");
     contentWrap->setStyleSheet("#categoryContent { background: #FFFFFF; }");
+    contentWrap->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     auto *contentV = new QVBoxLayout(contentWrap);
     contentV->setContentsMargins(18, 14, 18, 14);
     contentV->setSpacing(0);
@@ -1115,7 +1045,7 @@ QWidget *MainWindow::buildCategoryPage(const QString &currentCategory)
     }
 
     contentV->addStretch(1);
-    root->addWidget(contentWrap, 1);
+    page->addWidget(contentWrap);
 
     // sidebarClip slides from 0 to 195; sidebar inside stays full-width so text
     // never reflows. The content pane rides rightward naturally as the clip grows.

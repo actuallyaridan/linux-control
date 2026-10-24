@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 #include "perf/WeiBenchmark.h"
 
 class QScrollArea;
@@ -17,13 +18,21 @@ class QFrame;
 // the base score (the minimum subscore) in a glossy badge, and a "Rate this
 // computer" action that runs the live benchmark engine behind a modal progress
 // dialog. A details view exposes the raw measured metrics for calibration.
-class PerformancePage : public QWidget {
+class PerformancePage : public PageBase {
     Q_OBJECT
 public:
-    explicit PerformancePage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/system-administration/PerformancePage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Performance Information and Tools");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("preferences-system-performance"));
+    }
 
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    explicit PerformancePage(Aero::Browser *browser,  QWidget *parent = nullptr);
+
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 #include <QList>
 #include <QDate>
 #include <QSoundEffect>
@@ -22,15 +23,23 @@ class QLabel;
 // columns. The Publisher column shows the software's actual developer
 // (AppStream data) or, for AUR packages, its AUR maintainer, see
 // applyPublishers().
-class ProgramsFeaturesPage : public QWidget {
+class ProgramsFeaturesPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit ProgramsFeaturesPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/software/ProgramsFeaturesPage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Programs and Features");
+        ac->setToolTip("Uninstall or change a program");
+        ac->setIcon(QIcon::fromTheme("uninstall"));
+    }
+    
+    explicit ProgramsFeaturesPage(Aero::Browser *browser,  QWidget *parent = nullptr);
 
     // Left-nav entries shown by MainWindow's subpage sidebar.
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 private:
     // One installed program (explicitly-installed package).

@@ -7,6 +7,8 @@
 #include <QGraphicsOpacityEffect>
 #include "PageId.h"
 
+#include <AeroQt/sidebar.h>
+
 class QScrollArea;
 class QLineEdit;
 class QToolButton;
@@ -30,19 +32,16 @@ private:
     // The shared chrome of a left-nav pane: a width-clipped scroll area, the
     // grey navPane frame, and the text layout (already seeded with the
     // "Control Panel Home" link) that callers fill with their own entries.
-    struct Sidebar {
-        QScrollArea *clip;
-        QWidget     *textWrap;
-        QVBoxLayout *navV;
-    };
-    Sidebar buildSidebarShell(int initialWidth);
 
     void buildCrumbBar();
     QWidget *buildHomePage();
     QWidget *buildCategoryPage(const QString &category);
-    QScrollArea *buildNavSidebar(const QString &currentCategory);
-    QScrollArea *buildSubpageSidebar(const QList<SidebarLink> &links,
+    Aero::Sidebar *buildNavSidebar(const QString &currentCategory);
+    Aero::Sidebar *buildSubpageSidebar(const QList<SidebarLink> &links,
                                      const QList<SidebarLink> &seeAlso = {});
+
+    void executeLink(SidebarLink link);
+    bool launchApplet(QString id);
 
     // Point a freshly built sidebar label at the destination its link declares
     // (another page, home, an external command, or an in-app applet).
@@ -92,15 +91,13 @@ private:
     // Maps intermediate crumb labels to their navigation paths.
     QHash<QObject *, QString> m_crumbNavLinks;
 
+    QAction *m_goHome;
+
     // "Control Panel" crumb; a QLabel (not a button) so AeroQt's glass-bar
     // QAbstractButton texture never applies. Clicks go to the home view.
     QLabel *m_homeCrumb = nullptr;
 
     QSoundEffect m_navSound;
-
-    // Opacity effect on the current category sidebar's text wrap; used to fade
-    // out the text before navigating to a subcategory.
-    QGraphicsOpacityEffect *m_sidebarTextEffect = nullptr;
 
     // Active Linux Update page and its "Check for updates" sidebar label.
     LinuxUpdatePage *m_updatePage         = nullptr;

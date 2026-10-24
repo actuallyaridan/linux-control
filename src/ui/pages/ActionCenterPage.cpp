@@ -1,5 +1,4 @@
 #include "ActionCenterPage.h"
-#include "Commands.h"
 #include "ConfFile.h"
 #include "IconHelper.h"
 #include "Win7Ui.h"
@@ -45,17 +44,17 @@ ActionCenterPage::AcInfo ActionCenterPage::gatherInfo()
 }
 
 // Sidebar
-QList<SidebarLink> ActionCenterPage::sidebarLinks()
+QList<QAction *> ActionCenterPage::sidebarLinks()
 {
     return {
         Nav::plain("Change Action Center settings"),
-        Nav::command("Change User Account Control settings", kcm("kcm_users")),
+        findPageForKcm(m_browser, "kcm_users"),
         Nav::plain("View archived messages"),
         Nav::to("View performance information", PageId::Performance),
     };
 }
 
-QList<SidebarLink> ActionCenterPage::sidebarSeeAlso()
+QList<QAction *> ActionCenterPage::sidebarSeeAlso()
 {
     return {
         Nav::plain("Backup and Restore"),
@@ -248,14 +247,16 @@ QWidget *ActionCenterPage::buildBottomTask(
 }
 
 // Page
-ActionCenterPage::ActionCenterPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+
+
+ActionCenterPage::ActionCenterPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     const AcInfo info = gatherInfo();
 
     // Windows 7 lays the content out at a fixed width and leaves the rest of
     // the window blank on the right rather than stretching to fill it.
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/20,
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/20,
                                         /*fixedWidth=*/700);
 
     // Page heading

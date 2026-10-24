@@ -32,7 +32,7 @@ QString fmt1(double v) { return QLocale::c().toString(v, 'f', 1); }
 
 } // namespace
 
-QList<SidebarLink> PerformancePage::sidebarLinks()
+QList<QAction *> PerformancePage::sidebarLinks()
 {
     return {
         Nav::plain("Adjust visual effects"),
@@ -43,17 +43,17 @@ QList<SidebarLink> PerformancePage::sidebarLinks()
     };
 }
 
-QList<SidebarLink> PerformancePage::sidebarSeeAlso()
+QList<QAction *> PerformancePage::sidebarSeeAlso()
 {
     return { Nav::to("Action Center", PageId::ActionCenter) };
 }
 
-PerformancePage::PerformancePage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+PerformancePage::PerformancePage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     m_bench = new WeiBenchmark(this);
 
-    auto *v = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/20,
+    auto *v = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/20,
                                  /*fixedWidth=*/-1, /*topMargin=*/16);
 
     auto linkStyle = QStringLiteral(
@@ -517,3 +517,5 @@ void PerformancePage::onRateClicked()
     m_dlg->show();
     m_bench->run();
 }
+
+

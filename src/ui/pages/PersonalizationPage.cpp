@@ -1,5 +1,5 @@
 #include "PersonalizationPage.h"
-#include "Commands.h"
+
 #include "LinkLabel.h"
 #include "IconHelper.h"
 #include "Win7Ui.h"
@@ -159,34 +159,34 @@ QPixmap PersonalizationPage::swatchPixmap(const Scheme &s) const
 }
 
 // Sidebar
-QList<SidebarLink> PersonalizationPage::sidebarLinks()
+QList<QAction *> PersonalizationPage::sidebarLinks()
 {
     return {
-        Nav::command("Change desktop icons", kcm("kcm_icons")),
-        Nav::command("Change mouse pointers", kcm("kcm_cursortheme")),
-        Nav::command("Change your account picture", kcm("kcm_users")),
+        findPageForKcm(m_browser, "kcm_icons"),
+        findPageForKcm(m_browser, "kcm_cursortheme"),
+        findPageForKcm(m_browser, "kcm_users"),
     };
 }
 
-QList<SidebarLink> PersonalizationPage::sidebarSeeAlso()
+QList<QAction *> PersonalizationPage::sidebarSeeAlso()
 {
     return {
-        Nav::command("Display", kcm("kcm_kscreen")),
+        findPageForKcm(m_browser, "kcm_kscreen"),
         Nav::plain("Taskbar and Start Menu"),
         Nav::to("Ease of Access Center", PageId::EaseOfAccess),
     };
 }
 
 // Page
-PersonalizationPage::PersonalizationPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+PersonalizationPage::PersonalizationPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     m_schemes   = gatherSchemes();
     m_currentId = currentSchemeId();
 
     // Windows 7 lays the content out at a fixed width and leaves the rest of
     // the window blank on the right rather than stretching to fill it.
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/20,
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/20,
                                         /*fixedWidth=*/700);
 
     // Page title.
@@ -340,3 +340,5 @@ bool PersonalizationPage::eventFilter(QObject *watched, QEvent *event)
     }
     return QWidget::eventFilter(watched, event);
 }
+
+

@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 
 class QScrollArea;
 class QVBoxLayout;
@@ -18,15 +19,23 @@ class QVBoxLayout;
 // the other pages use (ufw config for the firewall, an antivirus binary probe,
 // the polkit authority for UAC); the remaining rows mirror Windows' wording with
 // plausible fixed values, as there is no Linux equivalent to query.
-class ActionCenterPage : public QWidget {
+class ActionCenterPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit ActionCenterPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/system-administration/action-center";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Action Center");
+        ac->setToolTip("Review recent messages and resolve problems");
+        ac->setIcon(QIcon::fromTheme(""));
+    }
+
+    explicit ActionCenterPage(Aero::Browser *browser,  QWidget *parent = nullptr);
 
     // Left-nav entries shown by MainWindow's subpage sidebar.
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 private:
     // Live facts backing the Security rows, gathered once in the constructor.

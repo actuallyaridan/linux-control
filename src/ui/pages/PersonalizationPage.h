@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 #include <QList>
 #include <QHash>
 #include <QColor>
@@ -22,14 +23,23 @@ class QPixmap;
 // `plasma-apply-colorscheme` (no privileges needed, it writes the user's own
 // kdeglobals). The bottom row hands off to the matching KDE modules for
 // wallpaper, colours, sounds and the screen locker.
-class PersonalizationPage : public QWidget {
+class PersonalizationPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit PersonalizationPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    // !! NOTE !! This will be done by Borealis. Borelais will provide its own KCM
+    inline static QString path = "/other/PersonalizationPage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Personalization");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("preferences-desktop-theme-global"));
+    }
 
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    explicit PersonalizationPage(Aero::Browser *browser,  QWidget *parent = nullptr);
+
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 protected:
     // Clicking a swatch frame applies that scheme.

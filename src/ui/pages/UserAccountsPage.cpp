@@ -1,5 +1,5 @@
 #include "UserAccountsPage.h"
-#include "Commands.h"
+
 #include "LinkLabel.h"
 #include "IconHelper.h"
 #include "Win7Ui.h"
@@ -14,6 +14,8 @@
 #include <QPixmap>
 #include <QPainter>
 #include <QPainterPath>
+
+#include <AeroQt/usericon.h>
 
 #include <pwd.h>
 #include <grp.h>
@@ -78,62 +80,30 @@ UserAccountsPage::Account UserAccountsPage::gatherAccount()
 }
 
 // Sidebar
-QList<SidebarLink> UserAccountsPage::sidebarLinks()
+QList<QAction *> UserAccountsPage::sidebarLinks()
 {
     return {
-        Nav::command("Manage another account", kcm("kcm_users")),
-        Nav::command("Change User Account Control settings", kcm("kcm_users")),
+        findPageForKcm(m_browser, "kcm_users"),
     };
 }
 
-QList<SidebarLink> UserAccountsPage::sidebarSeeAlso()
+QList<QAction *> UserAccountsPage::sidebarSeeAlso()
 {
     return {
         Nav::plain("Parental Controls"),
-        Nav::command("Credential Manager", kcm("kcm_kwallet5")),
+        findPageForKcm(m_browser, "kcm_kwallet5"),
     };
 }
 
-// Render the avatar as a rounded, framed thumbnail; fall back to a theme icon
-// when the user has no picture of their own.
-static QPixmap avatarPixmap(const QString &path, int size)
-{
-    QPixmap src;
-    if (!path.isEmpty())
-        src.load(path);
-    if (src.isNull())
-        src = themeIcon({"user-identity", "avatar-default",
-                         "system-users"}).pixmap(size, size);
-
-    QPixmap out(size, size);
-    out.fill(Qt::transparent);
-    QPainter p(&out);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setRenderHint(QPainter::SmoothPixmapTransform);
-
-    QPainterPath clip;
-    clip.addRoundedRect(QRectF(0, 0, size, size), 6, 6);
-    p.setClipPath(clip);
-    const QPixmap scaled = src.scaled(size, size, Qt::KeepAspectRatioByExpanding,
-                                      Qt::SmoothTransformation);
-    p.drawPixmap((size - scaled.width()) / 2, (size - scaled.height()) / 2, scaled);
-
-    p.setClipping(false);
-    p.setPen(QPen(QColor("#9DA7B5"), 1));
-    p.setBrush(Qt::NoBrush);
-    p.drawRoundedRect(QRectF(0.5, 0.5, size - 1, size - 1), 6, 6);
-    return out;
-}
-
 // Page
-UserAccountsPage::UserAccountsPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+UserAccountsPage::UserAccountsPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     const Account acct = gatherAccount();
 
     // Windows 7 lays the content out at a fixed width and leaves the rest of
     // the window blank on the right rather than stretching to fill it.
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/20,
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/20,
                                         /*fixedWidth=*/700);
 
     // Page title.
@@ -174,10 +144,8 @@ UserAccountsPage::UserAccountsPage(QScrollArea *sidebar, QWidget *parent)
     card->setContentsMargins(0, 0, 0, 0);
     card->setSpacing(14);
 
-    auto *avatar = new QLabel;
-    avatar->setFixedSize(96, 96);
-    avatar->setPixmap(avatarPixmap(acct.picturePath, 96));
-    avatar->setStyleSheet("background: transparent;");
+    auto *avatar = new Aero::UserIcon(Aero::UserIcon::Size_60);
+    avatar->setIcon(QIcon(QPixmap(acct.picturePath)));
     card->addWidget(avatar, 0, Qt::AlignTop);
 
     auto *summary = new QVBoxLayout;
@@ -195,3 +163,5 @@ UserAccountsPage::UserAccountsPage(QScrollArea *sidebar, QWidget *parent)
     contentV->addLayout(body);
     contentV->addStretch(1);
 }
+
+

@@ -1,3 +1,9 @@
+now also requires this library to build:
+
+https://gitgud.io/atmk/kitemviews
+
+---
+
 <div align="center">
 
   # linux-control
@@ -46,7 +52,7 @@ cmake --build build -j
 ./build/control
 ```
 
-You'll also need `libAeroQt.so` on your system, built from [libaero-qt](https://gitgud.io/atmk/libaero-qt). Place the resulting `libAeroQt.so*` next to `build/control` (or install it to your library path).
+You'll also need `libAeroQt` on your system, built and installed from [libaero-qt](https://gitgud.io/atmk/libaero-qt).
 
 ## Runtime dependencies
 

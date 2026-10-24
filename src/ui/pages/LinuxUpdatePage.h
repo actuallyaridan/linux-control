@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 #include <QSet>
 #include <QHash>
 #include <QDateTime>
@@ -18,14 +19,22 @@ class QVBoxLayout;
 class QStackedWidget;
 class QTreeWidget;
 
-class LinuxUpdatePage : public QWidget {
+class LinuxUpdatePage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit LinuxUpdatePage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/software/LinuxUpdatePage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Linux Update");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("system-software-update"));
+    }
 
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    explicit LinuxUpdatePage(Aero::Browser *browser,  QWidget *parent = nullptr);
+
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 public slots:
     void checkForUpdates();

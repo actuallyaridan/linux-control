@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 
 class QScrollArea;
 class QVBoxLayout;
@@ -16,14 +17,22 @@ class QVBoxLayout;
 // module (kcm_access, kcm_kwin_effects for the screen magnifier, kcm_colors for
 // high contrast, kcm_mouse, kcm_cursortheme), which are always present with
 // Plasma.
-class EaseOfAccessPage : public QWidget {
+class EaseOfAccessPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit EaseOfAccessPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/personalization/eoa";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Ease of Access Center");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("preferences-desktop-accessibility"));
+    }
 
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    explicit EaseOfAccessPage(Aero::Browser *browser,  QWidget *parent = nullptr);
+
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 private:
     // Append an icon + blue link that opens `cmd` when clicked.

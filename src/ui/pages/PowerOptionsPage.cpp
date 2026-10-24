@@ -100,7 +100,7 @@ void PowerOptionsPage::setActiveProfile(const QString &profileId)
 }
 
 // Sidebar
-QList<SidebarLink> PowerOptionsPage::sidebarLinks()
+QList<QAction *> PowerOptionsPage::sidebarLinks()
 {
     // "Control Panel Home" is prepended by the sidebar shell itself, so it must
     // not be repeated here.
@@ -112,7 +112,7 @@ QList<SidebarLink> PowerOptionsPage::sidebarLinks()
     };
 }
 
-QList<SidebarLink> PowerOptionsPage::sidebarSeeAlso()
+QList<QAction *> PowerOptionsPage::sidebarSeeAlso()
 {
     return {
         Nav::to("Personalization", PageId::Personalization),
@@ -121,8 +121,8 @@ QList<SidebarLink> PowerOptionsPage::sidebarSeeAlso()
 }
 
 // Page
-PowerOptionsPage::PowerOptionsPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+PowerOptionsPage::PowerOptionsPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     bool ok = false;
     QStringList profiles = availableProfiles(ok);
@@ -131,7 +131,7 @@ PowerOptionsPage::PowerOptionsPage(QScrollArea *sidebar, QWidget *parent)
     // Fixed-width content column, left-aligned with the rest filled white,
     // matching the Linux Firewall page so this screen sits at the same width
     // as the app's other detail pages.
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/20,
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/20,
                                         /*fixedWidth=*/700);
 
     // Page title.
@@ -441,3 +441,5 @@ void PowerOptionsPage::onProfilesPropertiesChanged(const QString &interface,
         || invalidated.contains(QStringLiteral("ActiveProfile")))
         syncSelection();
 }
+
+

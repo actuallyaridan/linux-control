@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 
 class QScrollArea;
 class QVBoxLayout;
@@ -12,15 +13,23 @@ class QVBoxLayout;
 // Windows 7 "View your basic network information and set up connections"
 // screen. The network map, active-network panel, and connection name are
 // populated from the live machine (/proc/net/route, /sys/class/net, QHostInfo).
-class NetworkSharingPage : public QWidget {
+class NetworkSharingPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit NetworkSharingPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/network/NetworkSharingPage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Network and Sharing Center");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("preferences-system-sharing"));
+    }
+
+    explicit NetworkSharingPage(Aero::Browser *browser,  QWidget *parent = nullptr);
 
     // Left-nav entries shown by MainWindow's subpage sidebar.
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 private:
     // Live network facts, collected once in the constructor.

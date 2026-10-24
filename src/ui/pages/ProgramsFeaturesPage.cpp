@@ -516,7 +516,7 @@ QList<ProgramsFeaturesPage::ProgramInfo> ProgramsFeaturesPage::gatherPrograms()
 }
 
 // Sidebar entries
-QList<SidebarLink> ProgramsFeaturesPage::sidebarLinks()
+QList<QAction *> ProgramsFeaturesPage::sidebarLinks()
 {
     return {
         Nav::to("View installed updates", PageId::InstalledUpdates),
@@ -524,14 +524,14 @@ QList<SidebarLink> ProgramsFeaturesPage::sidebarLinks()
     };
 }
 
-QList<SidebarLink> ProgramsFeaturesPage::sidebarSeeAlso()
+QList<QAction *> ProgramsFeaturesPage::sidebarSeeAlso()
 {
     return {};
 }
 
 // Page
-ProgramsFeaturesPage::ProgramsFeaturesPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+ProgramsFeaturesPage::ProgramsFeaturesPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     // The Win7 warning-dialog sound, loaded once so it's ready to play instantly
     // when the uninstall/reinstall dialog opens.
@@ -539,7 +539,7 @@ ProgramsFeaturesPage::ProgramsFeaturesPage(QScrollArea *sidebar, QWidget *parent
         "/usr/share/sounds/Windows 7/og/Windows Exclamation.wav"));
     m_dialogSound.setVolume(1.0f);
 
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/0);
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/0);
     // The list frame (command bar + tree + status strip) is full-bleed, so the
     // column itself carries no horizontal padding; only the header text below is
     // indented, via its own inset sub-layout.
@@ -824,3 +824,5 @@ void ProgramsFeaturesPage::runPackageAction(const QString &pkg, const QString &d
     proc->start(program, args);
     progress->show();
 }
+
+

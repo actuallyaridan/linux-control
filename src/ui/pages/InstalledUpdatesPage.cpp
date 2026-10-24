@@ -17,7 +17,10 @@
 #include <QColor>
 #include <QRegularExpression>
 #include <QPushButton>
+#include <QtWidgets>
 #include <algorithm>
+
+#include <AeroQt/infostrip.h>
 
 // Data gathering
 QHash<QString, QString> InstalledUpdatesPage::repositoryMap()
@@ -97,25 +100,24 @@ QList<InstalledUpdatesPage::UpdateInfo> InstalledUpdatesPage::gatherUpdates()
 }
 
 // Sidebar entries
-QList<SidebarLink> InstalledUpdatesPage::sidebarLinks()
+QList<QAction *> InstalledUpdatesPage::sidebarLinks()
 {
     return {
-        Nav::home("Control Panel Home"),
         Nav::to("Uninstall a program", PageId::ProgramsFeatures),
         Nav::plain("Turn Linux features on or off"),
     };
 }
 
-QList<SidebarLink> InstalledUpdatesPage::sidebarSeeAlso()
+QList<QAction *> InstalledUpdatesPage::sidebarSeeAlso()
 {
     return {};
 }
 
 // Page
-InstalledUpdatesPage::InstalledUpdatesPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+InstalledUpdatesPage::InstalledUpdatesPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/0);
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/0);
     // The list frame (command bar + tree + status strip) is full-bleed, so the
     // column itself carries no horizontal padding; only the header text below is
     // indented, via its own inset sub-layout.
@@ -134,11 +136,26 @@ InstalledUpdatesPage::InstalledUpdatesPage(QScrollArea *sidebar, QWidget *parent
     contentV->addWidget(Win7::hSeparator());
 
     // "Organize" command bar
-    QHBoxLayout *toolH = nullptr;
-    auto *toolBar = Win7::commandBar(&toolH);
-    toolH->addWidget(Win7::dropdownLabel("Organize"));
-    toolH->addStretch(1);
-    Win7::addCommandBarIcons(toolH);
+    auto *toolBar = new QToolBar;
+    {
+        auto *tb = new QToolButton;
+        tb->setText("Organize");
+        auto *m = new QMenu(tb);
+        m->addAction("Test");
+        tb->setMenu(m);
+        tb->setPopupMode(QToolButton::InstantPopup);
+        toolBar->addWidget(tb);
+    }
+
+    auto addExpander = [](QToolBar *tb) {
+        QWidget* exp = new QWidget;
+        exp->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        tb->addWidget(exp);
+    };
+
+    addExpander(toolBar);
+    toolBar->addAction(QIcon::fromTheme("browser-help"), QString());
+
     contentV->addWidget(toolBar);
 
     // Updates tree
@@ -159,13 +176,11 @@ InstalledUpdatesPage::InstalledUpdatesPage(QScrollArea *sidebar, QWidget *parent
     contentV->addWidget(m_tree, 1);
 
     // Status bar: item count
-    QHBoxLayout *statusH = nullptr;
-    auto *statusBar = Win7::statusPanel(36, &statusH);
+    auto *statusBar = new Aero::InfoStrip;
+    QHBoxLayout *statusH = statusBar->childLayout();
 
-    auto *statusIcon = new QLabel;
-    statusIcon->setPixmap(themeIcon({"system-software-update",
-                                     "preferences-system"}).pixmap(24, 24));
-    statusH->addWidget(statusIcon);
+    statusBar->setIcon(themeIcon({"system-software-update",
+                                     "preferences-system"}));
 
     m_countLbl = Win7::label("0 items", 9, "#1F1F1F");
     statusH->addWidget(m_countLbl);
@@ -244,3 +259,5 @@ void InstalledUpdatesPage::populate(const QList<UpdateInfo> &updatesIn)
     m_countLbl->setText(QString("%1 item%2")
                             .arg(totalItems).arg(totalItems == 1 ? "" : "s"));
 }
+
+

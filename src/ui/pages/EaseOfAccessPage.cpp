@@ -1,5 +1,4 @@
 #include "EaseOfAccessPage.h"
-#include "Commands.h"
 #include "LinkLabel.h"
 #include "IconHelper.h"
 #include "Win7Ui.h"
@@ -20,16 +19,16 @@ static const QStringList kMouse       = { "kcmshell6", "kcm_mouse" };
 static const QStringList kCursorTheme = { "kcmshell6", "kcm_cursortheme" };
 
 // Sidebar
-QList<SidebarLink> EaseOfAccessPage::sidebarLinks()
+QList<QAction *> EaseOfAccessPage::sidebarLinks()
 {
     return {};
 }
 
-QList<SidebarLink> EaseOfAccessPage::sidebarSeeAlso()
+QList<QAction *> EaseOfAccessPage::sidebarSeeAlso()
 {
     return {
         Nav::to("Personalization", PageId::Personalization),
-        Nav::command("Display", kcm("kcm_kscreen")),
+        findPageForKcm(m_browser, "kcm_screen"),
     };
 }
 
@@ -59,12 +58,12 @@ void EaseOfAccessPage::addSettingLink(QVBoxLayout *into, const QString &iconName
 }
 
 // Page
-EaseOfAccessPage::EaseOfAccessPage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+EaseOfAccessPage::EaseOfAccessPage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     // Windows 7 lays the content out at a fixed width and leaves the rest of
     // the window blank on the right rather than stretching to fill it.
-    auto *contentV = Win7::pageScaffold(this, sidebar, /*bottomMargin=*/20,
+    auto *contentV = Win7::pageScaffold(this, nullptr, /*bottomMargin=*/20,
                                         /*fixedWidth=*/700);
 
     // Page title.
@@ -159,3 +158,5 @@ EaseOfAccessPage::EaseOfAccessPage(QScrollArea *sidebar, QWidget *parent)
     contentV->addLayout(list);
     contentV->addStretch(1);
 }
+
+

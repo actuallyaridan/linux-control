@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 
 class QScrollArea;
 class QVBoxLayout;
@@ -19,15 +20,23 @@ class QVBoxLayout;
 //   * /etc/ufw/user.rules     -> the count of configured allow/deny rules
 // It only reads this state; it never changes it. Toggling the firewall in KDE
 // settings rewrites those files, so reopening this page reflects the change.
-class FirewallPage : public QWidget {
+class FirewallPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit FirewallPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/network/FirewallPage";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("Firewall");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme(""));
+    }
+
+    explicit FirewallPage(Aero::Browser *browser,  QWidget *parent = nullptr);
 
     // Left-nav entries shown by MainWindow's subpage sidebar.
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 private:
     // Live firewall facts, read once in the constructor from the ufw config

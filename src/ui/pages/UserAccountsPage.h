@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include "PageId.h"
+#include "PageBase.h"
 
 class QScrollArea;
 
@@ -16,14 +17,22 @@ class QScrollArea;
 // (~/.face or the AccountsService icon). Every editing action hands off to KDE's
 // user-manager module (`kcm_users`), which already prompts for the credentials
 // needed to change a password, name, picture or account type.
-class UserAccountsPage : public QWidget {
+class UserAccountsPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit UserAccountsPage(QScrollArea *sidebar, QWidget *parent = nullptr);
+    inline static QString path = "/system-administration/kcm_users";
+    inline static void initAction(QAction *ac)
+    {
+        ac->setText("User Accounts");
+        ac->setToolTip(QString());
+        ac->setIcon(QIcon::fromTheme("preferences-system-users"));
+    }
 
-    static QList<SidebarLink> sidebarLinks();
-    static QList<SidebarLink> sidebarSeeAlso();
+    explicit UserAccountsPage(Aero::Browser *browser,  QWidget *parent = nullptr);
+
+    QList<QAction *> sidebarLinks() override;
+    QList<QAction *> sidebarSeeAlso() override;
 
 private:
     struct Account {

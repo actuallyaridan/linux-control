@@ -28,12 +28,12 @@
 #include <QDir>
 #include <QRegularExpression>
 
-QList<SidebarLink> LinuxUpdatePage::sidebarLinks()
+QList<QAction *> LinuxUpdatePage::sidebarLinks()
 {
     // "Check for updates" is handled specially by MainWindow (it triggers this
     // page's own refresh rather than navigating away), so it carries no target.
     return {
-        Nav::plain("Check for updates"),
+        Nav::applet("Check for updates", "check-for-updates"),
         Nav::plain("Change settings"),
         Nav::plain("View update history"),
         Nav::plain("Restore hidden updates"),
@@ -41,13 +41,13 @@ QList<SidebarLink> LinuxUpdatePage::sidebarLinks()
     };
 }
 
-QList<SidebarLink> LinuxUpdatePage::sidebarSeeAlso()
+QList<QAction *> LinuxUpdatePage::sidebarSeeAlso()
 {
     return { Nav::to("Installed Updates", PageId::InstalledUpdates) };
 }
 
-LinuxUpdatePage::LinuxUpdatePage(QScrollArea *sidebar, QWidget *parent)
-    : QWidget(parent)
+LinuxUpdatePage::LinuxUpdatePage(Aero::Browser *browser,  QWidget *parent)
+    : PageBase(browser, parent)
 {
     // ID-scoped backgrounds throughout: a declaration-only stylesheet acts as
     // `* { ... }`, matching every descendant and forcing them (scroll bars
@@ -69,7 +69,6 @@ LinuxUpdatePage::LinuxUpdatePage(QScrollArea *sidebar, QWidget *parent)
     auto *statusRoot = new QHBoxLayout(statusView);
     statusRoot->setContentsMargins(0, 0, 0, 0);
     statusRoot->setSpacing(0);
-    statusRoot->addWidget(sidebar);
 
     auto *contentWrap = new QWidget;
     contentWrap->setObjectName("luContentWrap");
@@ -1350,3 +1349,5 @@ bool LinuxUpdatePage::eventFilter(QObject *watched, QEvent *event)
     }
     return QWidget::eventFilter(watched, event);
 }
+
+
